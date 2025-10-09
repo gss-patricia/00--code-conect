@@ -1,0 +1,44 @@
+import { remark } from "remark";
+import html from "remark-html";
+
+import styles from "./page.module.css";
+import { CardPost } from "@/components/CardPost";
+import { database } from "@/lib/database";
+import { redirect } from "next/navigation";
+import { CommentList } from "@/components/CommentList";
+
+async function getPostBySlug(slug) {
+  try {
+    const post = await database.getPostBySlug(slug);
+
+    if (!post) {
+      throw new Error(`Post com o slug ${slug} não foi encontrado`);
+    }
+
+    const processedContent = await remark().use(html).process(post.markdown);
+    const contentHtml = processedContent.toString();
+
+    post.markdown = contentHtml;
+
+    return post;
+  } catch (error) {
+    redirect("/not-found");
+  }
+}
+
+const PagePost = async ({ params }) => {
+  const post = await getPostBySlug(params.slug);
+
+  return (
+    <div>
+      <CardPost post={post} highlight />
+      <h3 className={styles.subtitle}>Código:</h3>
+      <div className={styles.code}>
+        <div dangerouslySetInnerHTML={{ __html: post.markdown }} />
+      </div>
+      <CommentList comments={post.comments} />
+    </div>
+  );
+};
+
+export default PagePost;
