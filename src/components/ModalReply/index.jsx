@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Modal } from "../Modal";
 
 import styles from "./replymodal.module.css";
@@ -9,19 +10,28 @@ import { SubmitButton } from "../SubmitButton";
 import { Comment } from "../Comment";
 import { postReply } from "@/actions";
 
-export const ReplyModal = ({ comment, post }) => {
+export const ReplyModal = ({ comment, post, onReplyAdded }) => {
   const modalRef = useRef(null);
+  const router = useRouter();
 
   const openModal = () => {
     modalRef.current.openModal();
   };
 
-  const action = postReply.bind(null, comment);
+  const handleSubmit = async (formData) => {
+    await postReply(comment, formData);
+    modalRef.current.closeModal();
+
+    // ✅ Notificar componente pai para atualizar respostas
+    if (onReplyAdded) {
+      onReplyAdded(comment.id);
+    }
+  };
 
   return (
     <>
       <Modal ref={modalRef}>
-        <form action={action} onSubmit={() => modalRef.current.closeModal()}>
+        <form action={handleSubmit}>
           <div className={styles.body}>
             <Comment comment={comment} />
           </div>

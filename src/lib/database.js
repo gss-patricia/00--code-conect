@@ -1,5 +1,4 @@
 import db from "../../supabase/db";
-import { log } from "./logger";
 
 // Data layer para centralizar todas as consultas do Supabase
 export class DatabaseService {
@@ -31,7 +30,7 @@ export class DatabaseService {
       const { data: posts, error, count } = await query;
 
       if (error) {
-        await log.error("Erro ao buscar posts", {
+        console.error("Erro ao buscar posts", {
           error: error.message,
           page,
           searchTerm,
@@ -45,7 +44,7 @@ export class DatabaseService {
       const prev = page > 1 ? page - 1 : null;
       const next = page < totalPages ? page + 1 : null;
 
-      await log.info("Posts buscados com sucesso", {
+      console.info("Posts buscados com sucesso", {
         count: posts?.length || 0,
         page,
         searchTerm,
@@ -53,7 +52,7 @@ export class DatabaseService {
 
       return { data: posts || [], prev, next };
     } catch (error) {
-      await log.error("Falha ao obter posts", {
+      console.error("Falha ao obter posts", {
         error: error.message,
         page,
         searchTerm,
@@ -84,7 +83,7 @@ export class DatabaseService {
         .single();
 
       if (error) {
-        await log.error("Erro ao buscar post por slug", {
+        console.error("Erro ao buscar post por slug", {
           slug,
           error: error.message,
         });
@@ -100,7 +99,7 @@ export class DatabaseService {
         post.comments?.filter((comment) => comment.parentId === null) || [];
       post.comments = mainComments;
 
-      await log.info("Post encontrado por slug", {
+      console.info("Post encontrado por slug", {
         slug,
         post_id: post.id,
         comments_count: mainComments.length,
@@ -108,8 +107,44 @@ export class DatabaseService {
 
       return post;
     } catch (error) {
-      await log.error("Falha ao obter post por slug", {
+      console.error("Falha ao obter post por slug", {
         slug,
+        error: error.message,
+      });
+      throw error;
+    }
+  }
+
+  async getPostById(postId) {
+    try {
+      const { data: post, error } = await db
+        .from("Post")
+        .select("id, slug, title")
+        .eq("id", postId)
+        .single();
+
+      if (error) {
+        console.error("Erro ao buscar post por ID", {
+          postId,
+          error: error.message,
+        });
+        throw error;
+      }
+
+      if (!post) {
+        throw new Error(`Post com ID ${postId} não foi encontrado`);
+      }
+
+      console.info("Post encontrado por ID", {
+        postId,
+        slug: post.slug,
+        title: post.title,
+      });
+
+      return post;
+    } catch (error) {
+      console.error("Falha ao obter post por ID", {
+        postId,
         error: error.message,
       });
       throw error;
@@ -126,7 +161,7 @@ export class DatabaseService {
         .single();
 
       if (fetchError) {
-        await log.error("Erro ao buscar post para incrementar likes", {
+        console.error("Erro ao buscar post para incrementar likes", {
           postId,
           error: fetchError.message,
         });
@@ -142,21 +177,21 @@ export class DatabaseService {
         .single();
 
       if (error) {
-        await log.error("Erro ao incrementar likes", {
+        console.error("Erro ao incrementar likes", {
           postId,
           error: error.message,
         });
         throw error;
       }
 
-      await log.info("Likes incrementados com sucesso", {
+      console.info("Likes incrementados com sucesso", {
         postId,
         new_likes: data.likes,
       });
 
       return data;
     } catch (error) {
-      await log.error("Falha ao incrementar likes", {
+      console.error("Falha ao incrementar likes", {
         postId,
         error: error.message,
       });
@@ -185,7 +220,7 @@ export class DatabaseService {
         .single();
 
       if (error) {
-        await log.error("Erro ao criar comentário", {
+        console.error("Erro ao criar comentário", {
           error: error.message,
           postId,
           authorId,
@@ -194,7 +229,7 @@ export class DatabaseService {
         throw error;
       }
 
-      await log.info("Comentário criado com sucesso", {
+      console.info("Comentário criado com sucesso", {
         comment_id: data.id,
         postId,
         authorId,
@@ -203,7 +238,7 @@ export class DatabaseService {
 
       return data;
     } catch (error) {
-      await log.error("Falha ao criar comentário", {
+      console.error("Falha ao criar comentário", {
         error: error.message,
         postId,
         authorId,
@@ -227,21 +262,21 @@ export class DatabaseService {
         .order("createdAt", { ascending: true });
 
       if (error) {
-        await log.error("Erro ao buscar respostas do comentário", {
+        console.error("Erro ao buscar respostas do comentário", {
           parentId,
           error: error.message,
         });
         throw error;
       }
 
-      await log.info("Respostas do comentário buscadas", {
+      console.info("Respostas do comentário buscadas", {
         parentId,
         replies_count: replies?.length || 0,
       });
 
       return replies || [];
     } catch (error) {
-      await log.error("Falha ao buscar respostas do comentário", {
+      console.error("Falha ao buscar respostas do comentário", {
         parentId,
         error: error.message,
       });
@@ -260,7 +295,7 @@ export class DatabaseService {
         .single();
 
       if (error) {
-        await log.error("Erro ao buscar usuário por username", {
+        console.error("Erro ao buscar usuário por username", {
           username,
           error: error.message,
         });
@@ -269,7 +304,7 @@ export class DatabaseService {
 
       return user;
     } catch (error) {
-      await log.error("Falha ao buscar usuário por username", {
+      console.error("Falha ao buscar usuário por username", {
         username,
         error: error.message,
       });
@@ -290,7 +325,7 @@ export class DatabaseService {
       const { count, error } = await query;
 
       if (error) {
-        await log.error("Erro ao contar posts", {
+        console.error("Erro ao contar posts", {
           error: error.message,
           searchTerm,
         });
@@ -299,7 +334,7 @@ export class DatabaseService {
 
       return count || 0;
     } catch (error) {
-      await log.error("Falha ao contar posts", {
+      console.error("Falha ao contar posts", {
         error: error.message,
         searchTerm,
       });

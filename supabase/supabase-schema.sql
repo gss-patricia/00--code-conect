@@ -1,4 +1,3 @@
--- Schema SQL para Supabase baseado nas migrations do Prisma
 -- Execute este script no SQL Editor do Supabase
 
 -- Criar tabela User

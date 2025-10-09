@@ -1,33 +1,96 @@
-import { remark } from "remark";
-import html from "remark-html";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 
 import styles from "./page.module.css";
 import { CardPost } from "@/components/CardPost";
-import { database } from "@/lib/database";
-import { redirect } from "next/navigation";
 import { CommentList } from "@/components/CommentList";
+import { ModalComment } from "@/components/ModalComment";
+import { postComment } from "@/actions";
 
-async function getPostBySlug(slug) {
-  try {
-    const post = await database.getPostBySlug(slug);
+const PagePost = () => {
+  const params = useParams();
+  const slug = params.slug;
 
-    if (!post) {
-      throw new Error(`Post com o slug ${slug} não foi encontrado`);
+  const [post, setPost] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Carregar post e comentários via API
+  useEffect(() => {
+    const loadPost = async () => {
+      try {
+        setLoading(true);
+
+        // ✅ CHAMAR API ROUTE
+        const response = await fetch(`/api/posts/${slug}`);
+
+        if (!response.ok) {
+          throw new Error(`Post não encontrado: ${response.status}`);
+        }
+
+        const postData = await response.json();
+
+        setPost(postData);
+        setComments(postData.comments || []);
+
+        console.log(
+          "📝 Comentários carregados via API:",
+          postData.comments?.length || 0
+        );
+      } catch (error) {
+        console.error("Erro ao carregar post:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (slug) {
+      loadPost();
     }
+  }, [slug]);
 
-    const processedContent = await remark().use(html).process(post.markdown);
-    const contentHtml = processedContent.toString();
+  // Handler para quando um comentário é adicionado
+  const handleCommentAdded = async () => {
+    console.log("🔄 PagePost: handleCommentAdded iniciado");
+    console.log("🔄 PagePost: comentários ANTES:", comments.length);
 
-    post.markdown = contentHtml;
+    try {
+      // ✅ RECARREGAR VIA API
+      console.log("🔄 PagePost: fazendo fetch para /api/posts/" + slug);
+      const response = await fetch(`/api/posts/${slug}`);
 
-    return post;
-  } catch (error) {
-    redirect("/not-found");
+      if (!response.ok) {
+        throw new Error(`API error: ${response.status}`);
+      }
+
+      const postData = await response.json();
+      console.log(
+        "📝 PagePost: dados recebidos da API:",
+        postData.comments?.length || 0,
+        "comentários"
+      );
+
+      setComments(postData.comments || []);
+
+      console.log("✅ PagePost: setComments executado");
+      console.log(
+        "✅ PagePost: comentários DEPOIS:",
+        postData.comments?.length || 0
+      );
+    } catch (error) {
+      console.error("❌ PagePost: erro ao recarregar comentários:", error);
+    }
+  };
+
+  if (loading) {
+    return <div>Carregando...</div>;
   }
-}
 
-const PagePost = async ({ params }) => {
-  const post = await getPostBySlug(params.slug);
+  if (!post) {
+    return <div>Post não encontrado</div>;
+  }
 
   return (
     <div>
@@ -36,7 +99,11 @@ const PagePost = async ({ params }) => {
       <div className={styles.code}>
         <div dangerouslySetInnerHTML={{ __html: post.markdown }} />
       </div>
-      <CommentList comments={post.comments} />
+      <ModalComment
+        action={postComment.bind(null, post)}
+        onCommentAdded={handleCommentAdded}
+      />
+      <CommentList comments={comments} onReplyAdded={handleCommentAdded} />
     </div>
   );
 };

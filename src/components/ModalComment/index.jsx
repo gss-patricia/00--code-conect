@@ -10,12 +10,28 @@ import styles from "./commentmodal.module.css";
 import { SubmitButton } from "../SubmitButton";
 import { Subheading } from "../Subheading";
 
-export const ModalComment = ({ action }) => {
+export const ModalComment = ({ action, onCommentAdded }) => {
   const modalRef = useRef(null);
+
+  const handleSubmit = async (formData) => {
+    try {
+      await action(formData);
+
+      modalRef.current.closeModal();
+
+      // ✅ Notificar componente pai para atualizar comentários
+      if (onCommentAdded) {
+        await onCommentAdded();
+      }
+    } catch (error) {
+      console.error("❌ ModalComment: erro no handleSubmit:", error);
+    }
+  };
+
   return (
     <>
       <Modal ref={modalRef}>
-        <form action={action} onSubmit={() => modalRef.current.closeModal()}>
+        <form action={handleSubmit}>
           <Subheading>Deixe seu comentário sobre o post:</Subheading>
           <Textarea
             required
