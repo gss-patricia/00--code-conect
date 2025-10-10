@@ -4,10 +4,10 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 
 import styles from "./page.module.css";
-import { CardPost } from "@/components/CardPost";
-import { CommentList } from "@/components/CommentList";
-import { ModalComment } from "@/components/ModalComment";
-import { postComment } from "@/actions";
+import { CardPost } from "../../../components/CardPost";
+import { CommentList } from "../../../components/CommentList";
+import { ModalComment } from "../../../components/ModalComment";
+import { postComment } from "../../../actions";
 
 const PagePost = () => {
   const params = useParams();

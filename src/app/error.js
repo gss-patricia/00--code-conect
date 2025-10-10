@@ -1,9 +1,9 @@
 "use client"; // Error components must be Client Components
 
-import { ArrowBack } from "@/components/icons/ArrowBack";
+import { ArrowBack } from "../components/icons/ArrowBack";
 import Image from "next/image";
 import Link from "next/link";
-import { Heading } from "@/components/Heading";
+import { Heading } from "../components/Heading";
 
 import { useEffect } from "react";
 

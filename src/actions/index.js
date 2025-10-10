@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { database } from "@/lib/database";
+import { database } from "../lib/database";
 
 export async function incrementThumbsUp(post) {
   try {

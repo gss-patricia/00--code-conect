@@ -1,5 +1,5 @@
-import { CardPost } from "@/components/CardPost";
-import { database } from "@/lib/database";
+import { CardPost } from "../components/CardPost";
+import { database } from "../lib/database";
 
 import styles from "./page.module.css";
 import Link from "next/link";

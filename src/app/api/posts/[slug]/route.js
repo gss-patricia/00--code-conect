@@ -1,4 +1,4 @@
-import { database } from "@/lib/database";
+import { database } from "../../../../lib/database";
 import { remark } from "remark";
 import html from "remark-html";
 

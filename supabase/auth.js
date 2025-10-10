@@ -54,7 +54,7 @@ export const auth = {
       data: { session },
       error,
     } = await supabase.auth.getSession();
-    return { session, error };
+    return { data: { session }, error };
   },
 
   // Listen to auth changes

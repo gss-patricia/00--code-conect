@@ -1,8 +1,11 @@
-import { database } from "@/lib/database";
+import { database } from "../../../../../lib/database";
 
 export async function GET(_request, { params }) {
   try {
-    const replies = await database.getCommentReplies(parseInt(params.id));
+    const resolvedParams = await params;
+    const replies = await database.getCommentReplies(
+      parseInt(resolvedParams.id)
+    );
     return Response.json(replies);
   } catch (error) {
     return Response.json(

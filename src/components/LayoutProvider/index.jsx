@@ -1,0 +1,42 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { Aside } from "../Aside";
+import { SearchForm } from "../SearchForm";
+import { LogoutButton } from "../LogoutButton";
+
+export function LayoutProvider({ children }) {
+  const pathname = usePathname();
+
+  // Se for página de login, register ou forgot-password, renderizar sem layout
+  if (
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password"
+  ) {
+    return <>{children}</>;
+  }
+
+  // Para outras páginas, renderizar com layout completo
+  return (
+    <div className="app-container">
+      <div>
+        <Aside />
+      </div>
+      <div className="main-content">
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "20px",
+          }}
+        >
+          <SearchForm />
+          <LogoutButton />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

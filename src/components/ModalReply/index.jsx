@@ -8,7 +8,7 @@ import styles from "./replymodal.module.css";
 import { Textarea } from "../Textarea";
 import { SubmitButton } from "../SubmitButton";
 import { Comment } from "../Comment";
-import { postReply } from "@/actions";
+import { postReply } from "../../actions";
 
 export const ReplyModal = ({ comment, post, onReplyAdded }) => {
   const modalRef = useRef(null);
