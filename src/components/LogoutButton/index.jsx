@@ -10,6 +10,12 @@ export const LogoutButton = () => {
     return null;
   }
 
+  const handleLogout = () => {
+    if (signOut) {
+      signOut();
+    }
+  };
+
   return (
     <div
       style={{
@@ -27,7 +33,7 @@ export const LogoutButton = () => {
       </span>
       <Button
         variant="secondary"
-        onClick={signOut}
+        onClick={handleLogout}
         style={{ padding: "4px 12px", fontSize: "12px" }}
       >
         Sair

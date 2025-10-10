@@ -2,34 +2,30 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "../lib/supabase";
+import { createClient } from "../utils/supabase/client";
 
 export const useAuth = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const supabase = createClient();
 
   useEffect(() => {
     // Verificar se há usuário logado
     const checkUser = async () => {
       try {
+        // ✅ OK usar getSession() em Client Components
+        // O middleware já garante que o token está válido
         const {
           data: { session },
           error,
         } = await supabase.auth.getSession();
-        console.log("🔍 Resultado do getSession:", {
-          session: session?.user?.email,
-          error,
-        });
 
         if (error) {
-          console.log("Erro ao verificar sessão:", error.message);
           setUser(null);
         } else if (session?.user) {
-          console.log("Usuário logado:", session.user.email);
           setUser(session.user);
         } else {
-          console.log("Nenhuma sessão ativa");
           setUser(null);
         }
       } catch (error) {
@@ -46,21 +42,13 @@ export const useAuth = () => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log("🔄 Auth state changed:", event, session?.user?.email);
-
       if (event === "SIGNED_IN" && session?.user) {
-        console.log(
-          "✅ Usuário logado via onAuthStateChange:",
-          session.user.email
-        );
         setUser(session.user);
         setLoading(false);
       } else if (event === "SIGNED_OUT") {
-        console.log("❌ Usuário deslogado via onAuthStateChange");
         setUser(null);
         setLoading(false);
       } else if (event === "TOKEN_REFRESHED") {
-        console.log("🔄 Token renovado:", session?.user?.email);
         if (session?.user) {
           setUser(session.user);
         }
@@ -68,19 +56,28 @@ export const useAuth = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [supabase]);
 
   const signOut = async () => {
     try {
+      console.log("🚪 Iniciando logout...");
       const { error } = await supabase.auth.signOut();
+
       if (error) {
-        console.error("Erro ao fazer logout:", error);
-      } else {
-        setUser(null);
-        router.push("/login");
+        console.error("❌ Erro ao fazer logout:", error);
+        // Mesmo com erro, limpa o estado local e redireciona
       }
+
+      console.log("✅ Logout realizado com sucesso");
+      setUser(null);
+
+      // Forçar redirecionamento usando window.location para garantir limpeza total
+      window.location.href = "/login";
     } catch (error) {
-      console.error("Erro ao fazer logout:", error);
+      console.error("❌ Erro inesperado no logout:", error);
+      // Mesmo com erro, tenta redirecionar
+      setUser(null);
+      window.location.href = "/login";
     }
   };
 

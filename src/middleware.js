@@ -1,20 +1,18 @@
-import { NextResponse } from "next/server";
+import { updateSession } from "../src/utils/supabase/middleware";
 
-export async function middleware(req) {
-  // Por enquanto, vamos desabilitar o middleware e usar apenas o client-side
-  // Isso vai permitir que o login funcione sem loops
-  return NextResponse.next();
+export async function middleware(request) {
+  return await updateSession(request);
 }
 
 export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * Feel free to modify this pattern to include more paths.
      */
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

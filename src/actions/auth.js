@@ -1,11 +1,20 @@
 "use server";
 
-import { auth } from "../../supabase/auth";
+import { createClient } from "../utils/supabase/server";
 import { log } from "../lib/logger";
+import { redirect } from "next/navigation";
 
 export async function signUp(email, password, userData = {}) {
   try {
-    const { data, error } = await auth.signUp(email, password, userData);
+    const supabase = await createClient();
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: userData,
+      },
+    });
 
     if (error) {
       await log.error("Erro no signup", {
@@ -35,7 +44,12 @@ export async function signUp(email, password, userData = {}) {
 
 export async function signIn(email, password) {
   try {
-    const { data, error } = await auth.signIn(email, password);
+    const supabase = await createClient();
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
     if (error) {
       await log.warn("Tentativa de login falhou", {
@@ -65,7 +79,9 @@ export async function signIn(email, password) {
 
 export async function signOut() {
   try {
-    const { error } = await auth.signOut();
+    const supabase = await createClient();
+
+    const { error } = await supabase.auth.signOut();
 
     if (error) {
       await log.error("Erro no logout", {
@@ -91,7 +107,13 @@ export async function signOut() {
 
 export async function getCurrentUser() {
   try {
-    const { user, error } = await auth.getCurrentUser();
+    const supabase = await createClient();
+
+    // ✅ SEMPRE usar getUser() em server code - revalida o token
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
 
     if (error) {
       await log.warn("Erro ao buscar usuário atual", {

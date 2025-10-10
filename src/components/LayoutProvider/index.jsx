@@ -29,11 +29,16 @@ export function LayoutProvider({ children }) {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            marginBottom: "20px",
+            gap: "24px",
+            marginBottom: "32px",
           }}
         >
-          <SearchForm />
-          <LogoutButton />
+          <div style={{ flex: 1, maxWidth: "600px" }}>
+            <SearchForm />
+          </div>
+          <div style={{ flexShrink: 0 }}>
+            <LogoutButton />
+          </div>
         </div>
         {children}
       </div>

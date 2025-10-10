@@ -1,17 +1,30 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useAuth } from "../../../hooks/useAuth";
 
 import styles from "./page.module.css";
 import { CardPost } from "../../../components/CardPost";
 import { CommentList } from "../../../components/CommentList";
 import { ModalComment } from "../../../components/ModalComment";
+import { Spinner } from "../../../components/Spinner";
 import { postComment } from "../../../actions";
 
 const PagePost = () => {
+  // ✅ PROTEÇÃO CLIENT-SIDE: Verificar autenticação
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const params = useParams();
   const slug = params.slug;
+
+  // Redirecionar se não estiver autenticado
+  useEffect(() => {
+    if (!authLoading && !user) {
+      console.log("❌ Usuário não autenticado, redirecionando...");
+      router.push("/login");
+    }
+  }, [authLoading, user, router]);
 
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
@@ -83,6 +96,27 @@ const PagePost = () => {
       console.error("❌ PagePost: erro ao recarregar comentários:", error);
     }
   };
+
+  // Mostrar loading enquanto verifica autenticação
+  if (authLoading) {
+    return (
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "50vh",
+        }}
+      >
+        <Spinner />
+      </div>
+    );
+  }
+
+  // Se não estiver autenticado, não renderizar nada (vai redirecionar)
+  if (!user) {
+    return null;
+  }
 
   if (loading) {
     return <div>Carregando...</div>;
