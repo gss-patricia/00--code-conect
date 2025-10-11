@@ -4,6 +4,10 @@
  * Logger estruturado para rastrear eventos da aplicação (usuário e sistema).
  * Logs aparecem tanto localmente quanto no Vercel.
  *
+ * Funciona tanto no SERVER quanto no CLIENT:
+ * - Server: usa Winston (arquivos + console)
+ * - Client: usa apenas console.log
+ *
  * Níveis:
  * - info: Eventos normais (login, views, etc)
  * - warn: Comportamentos anormais mas não críticos
@@ -11,7 +15,12 @@
  * - debug: Informações técnicas (apenas dev)
  */
 
-import { log } from "./logger.js";
+// Winston só importa no servidor (não funciona no browser)
+let log = null;
+if (typeof window === "undefined") {
+  // Estamos no servidor
+  log = require("./logger.js").log;
+}
 
 // ========================================
 // DEFINIÇÃO DE STEPS E OPERATIONS
@@ -113,16 +122,19 @@ class EventLogger {
   /**
    * Log de evento - INFO
    */
-  async logEvent(step, operation, userId, metadata = {}) {
+  logEvent(step, operation, userId, metadata = {}) {
     const context = this._formatEventContext(userId, {
       step,
       operation,
       ...metadata,
     });
 
-    await log.info(`[EVENT] ${step} → ${operation}`, context);
+    // ✅ Se estiver no servidor, usar Winston (fire-and-forget)
+    if (log) {
+      log.info(`[EVENT] ${step} → ${operation}`, context);
+    }
 
-    // Também logar no console para Vercel (se não estiver em test)
+    // ✅ Console.log sempre (funciona server e client)
     if (process.env.NODE_ENV !== "test") {
       console.log(
         JSON.stringify({
@@ -139,7 +151,7 @@ class EventLogger {
   /**
    * Log de warning
    */
-  async logEventWarning(step, operation, userId, warning, metadata = {}) {
+  logEventWarning(step, operation, userId, warning, metadata = {}) {
     const context = this._formatEventContext(userId, {
       step,
       operation,
@@ -147,11 +159,12 @@ class EventLogger {
       ...metadata,
     });
 
-    await log.warn(
-      `[EVENT_WARNING] ${step} → ${operation}: ${warning}`,
-      context
-    );
+    // ✅ Se estiver no servidor, usar Winston (fire-and-forget)
+    if (log) {
+      log.warn(`[EVENT_WARNING] ${step} → ${operation}: ${warning}`, context);
+    }
 
+    // ✅ Console.warn sempre (funciona server e client)
     if (process.env.NODE_ENV !== "test") {
       console.warn(
         JSON.stringify({
@@ -169,7 +182,7 @@ class EventLogger {
   /**
    * Log de erro
    */
-  async logEventError(step, operation, userId, error, metadata = {}) {
+  logEventError(step, operation, userId, error, metadata = {}) {
     const context = this._formatEventContext(userId, {
       step,
       operation,
@@ -178,11 +191,15 @@ class EventLogger {
       ...metadata,
     });
 
-    await log.error(
-      `[EVENT_ERROR] ${step} → ${operation}: ${error?.message || error}`,
-      context
-    );
+    // ✅ Se estiver no servidor, usar Winston (fire-and-forget)
+    if (log) {
+      log.error(
+        `[EVENT_ERROR] ${step} → ${operation}: ${error?.message || error}`,
+        context
+      );
+    }
 
+    // ✅ Console.error sempre (funciona server e client)
     if (process.env.NODE_ENV !== "test") {
       console.error(
         JSON.stringify({
@@ -202,16 +219,13 @@ class EventLogger {
   // ========================================
 
   // AUTH
-  async logLogin(userId, success = true, error = null) {
+  logLogin(userId, success = true, error = null) {
     if (success) {
-      await this.logEvent(
-        EVENT_STEPS.AUTH,
-        EVENT_OPERATIONS.LOGIN_SUCCESS,
-        userId,
-        { sessionStarted: true }
-      );
+      this.logEvent(EVENT_STEPS.AUTH, EVENT_OPERATIONS.LOGIN_SUCCESS, userId, {
+        sessionStarted: true,
+      });
     } else {
-      await this.logEventError(
+      this.logEventError(
         EVENT_STEPS.AUTH,
         EVENT_OPERATIONS.LOGIN_FAILED,
         null,
@@ -221,22 +235,22 @@ class EventLogger {
     }
   }
 
-  async logLogout(userId) {
-    await this.logEvent(EVENT_STEPS.AUTH, EVENT_OPERATIONS.LOGOUT, userId, {
+  logLogout(userId) {
+    this.logEvent(EVENT_STEPS.AUTH, EVENT_OPERATIONS.LOGOUT, userId, {
       sessionEnded: true,
     });
   }
 
-  async logRegister(userId, success = true, error = null) {
+  logRegister(userId, success = true, error = null) {
     if (success) {
-      await this.logEvent(
+      this.logEvent(
         EVENT_STEPS.AUTH,
         EVENT_OPERATIONS.REGISTER_SUCCESS,
         userId,
         { accountCreated: true }
       );
     } else {
-      await this.logEventError(
+      this.logEventError(
         EVENT_STEPS.AUTH,
         EVENT_OPERATIONS.REGISTER_FAILED,
         null,
@@ -247,8 +261,8 @@ class EventLogger {
   }
 
   // VIEW
-  async logViewHome(userId, metadata = {}) {
-    await this.logEvent(
+  logViewHome(userId, metadata = {}) {
+    this.logEvent(
       EVENT_STEPS.VIEW,
       EVENT_OPERATIONS.VIEW_HOME,
       userId,
@@ -256,8 +270,8 @@ class EventLogger {
     );
   }
 
-  async logViewPostDetails(userId, postId, postSlug, metadata = {}) {
-    await this.logEvent(
+  logViewPostDetails(userId, postId, postSlug, metadata = {}) {
+    this.logEvent(
       EVENT_STEPS.VIEW,
       EVENT_OPERATIONS.VIEW_POST_DETAILS,
       userId,
@@ -270,16 +284,16 @@ class EventLogger {
   }
 
   // INTERACTION
-  async logSubmitComment(userId, postId, success = true, error = null) {
+  logSubmitComment(userId, postId, success = true, error = null) {
     if (success) {
-      await this.logEvent(
+      this.logEvent(
         EVENT_STEPS.INTERACTION,
         EVENT_OPERATIONS.SUBMIT_COMMENT,
         userId,
         { postId, commentCreated: true }
       );
     } else {
-      await this.logEventError(
+      this.logEventError(
         EVENT_STEPS.INTERACTION,
         EVENT_OPERATIONS.SUBMIT_COMMENT,
         userId,
@@ -289,22 +303,16 @@ class EventLogger {
     }
   }
 
-  async logSubmitReply(
-    userId,
-    commentId,
-    postId,
-    success = true,
-    error = null
-  ) {
+  logSubmitReply(userId, commentId, postId, success = true, error = null) {
     if (success) {
-      await this.logEvent(
+      this.logEvent(
         EVENT_STEPS.INTERACTION,
         EVENT_OPERATIONS.SUBMIT_REPLY,
         userId,
         { commentId, postId, replyCreated: true }
       );
     } else {
-      await this.logEventError(
+      this.logEventError(
         EVENT_STEPS.INTERACTION,
         EVENT_OPERATIONS.SUBMIT_REPLY,
         userId,
@@ -314,22 +322,17 @@ class EventLogger {
     }
   }
 
-  async logLikePost(userId, postId) {
-    await this.logEvent(
-      EVENT_STEPS.INTERACTION,
-      EVENT_OPERATIONS.LIKE_POST,
-      userId,
-      { postId }
-    );
+  logLikePost(userId, postId) {
+    this.logEvent(EVENT_STEPS.INTERACTION, EVENT_OPERATIONS.LIKE_POST, userId, {
+      postId,
+    });
   }
 
-  async logSearch(userId, searchTerm, resultsCount = 0) {
-    await this.logEvent(
-      EVENT_STEPS.INTERACTION,
-      EVENT_OPERATIONS.SEARCH,
-      userId,
-      { searchTerm, resultsCount }
-    );
+  logSearch(userId, searchTerm, resultsCount = 0) {
+    this.logEvent(EVENT_STEPS.INTERACTION, EVENT_OPERATIONS.SEARCH, userId, {
+      searchTerm,
+      resultsCount,
+    });
   }
 }
 

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../utils/supabase/client";
+import { eventLogger, EVENT_STEPS, EVENT_OPERATIONS } from "../lib/eventLogger";
 
 export const useAuth = () => {
   const [user, setUser] = useState(null);
@@ -58,17 +59,25 @@ export const useAuth = () => {
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  const signOut = async () => {
+  const signOut = () => {
     try {
-      console.log("🚪 Iniciando logout...");
-      const { error } = await supabase.auth.signOut();
+      const userId = user?.id; // Pegar userId antes de limpar
 
-      if (error) {
+      // Fire-and-forget: não esperamos pelo signOut
+      supabase.auth.signOut().catch((error) => {
         console.error("❌ Erro ao fazer logout:", error);
-        // Mesmo com erro, limpa o estado local e redireciona
+      });
+
+      // 🎯 LOG: Logout bem-sucedido (fire-and-forget)
+      if (userId) {
+        eventLogger.logEvent(
+          EVENT_STEPS.AUTH,
+          EVENT_OPERATIONS.LOGOUT,
+          userId,
+          { sessionEnded: true }
+        );
       }
 
-      console.log("✅ Logout realizado com sucesso");
       setUser(null);
 
       // Forçar redirecionamento usando window.location para garantir limpeza total
