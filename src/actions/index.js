@@ -23,7 +23,7 @@ export async function incrementThumbsUp(post) {
     revalidatePath(`/${post.slug}`);
 
     // 🎯 USER JOURNEY LOG - Like Post
-    await eventLogger.logLikePost(user.id, post.id);
+    eventLogger.logLikePost(user.id, post.id);
   } catch (err) {
     throw err;
   }
@@ -43,15 +43,16 @@ export async function postComment(post, formData) {
     }
 
     // ✅ USAR USUÁRIO AUTENTICADO ao invés de hardcoded
-    // Buscar o usuário no banco usando o email do Supabase
-    const author = await database.getUserByUsername(user.email.split("@")[0]);
+    // Buscar ou criar o usuário no banco usando o email do Supabase
+    const username = user.email.split("@")[0];
+    const author = await database.getOrCreateUser(username);
 
     await database.createComment(formData.get("text"), author.id, post.id);
     revalidatePath("/");
     revalidatePath(`/${post.slug}`);
 
     // 🎯 USER JOURNEY LOG - Submit Comment
-    await eventLogger.logSubmitComment(user.id, post.id, true);
+    eventLogger.logSubmitComment(user.id, post.id, true);
   } catch (err) {
     // 🎯 USER JOURNEY LOG - Error
     const supabase = await createClient();
@@ -59,7 +60,7 @@ export async function postComment(post, formData) {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      await eventLogger.logSubmitComment(user.id, post?.id, false, err);
+      eventLogger.logSubmitComment(user.id, post?.id, false, err);
     }
     throw err;
   }
@@ -79,7 +80,8 @@ export async function postReply(parent, formData) {
     }
 
     // ✅ USAR USUÁRIO AUTENTICADO ao invés de hardcoded
-    const author = await database.getUserByUsername(user.email.split("@")[0]);
+    const username = user.email.split("@")[0];
+    const author = await database.getOrCreateUser(username);
 
     // Criar o comentário usando o postId do parent
     await database.createComment(
@@ -94,7 +96,7 @@ export async function postReply(parent, formData) {
     revalidatePath(`/${post.slug}`);
 
     // 🎯 USER JOURNEY LOG - Submit Reply
-    await eventLogger.logSubmitReply(user.id, parent.id, parent.postId, true);
+    eventLogger.logSubmitReply(user.id, parent.id, parent.postId, true);
   } catch (err) {
     // 🎯 USER JOURNEY LOG - Error
     const supabase = await createClient();
@@ -102,7 +104,7 @@ export async function postReply(parent, formData) {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      await eventLogger.logSubmitReply(
+      eventLogger.logSubmitReply(
         user.id,
         parent?.id,
         parent?.postId,

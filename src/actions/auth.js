@@ -24,7 +24,7 @@ export async function signUp(email, password, userData = {}) {
       });
 
       // 🎯 EVENT LOG - Sem PII
-      await eventLogger.logRegister(null, false, error);
+      eventLogger.logRegister(null, false, error);
 
       return { success: false, error: error.message };
     }
@@ -35,7 +35,7 @@ export async function signUp(email, password, userData = {}) {
     });
 
     // 🎯 EVENT LOG - Apenas userId
-    await eventLogger.logRegister(data.user?.id, true);
+    eventLogger.logRegister(data.user?.id, true);
 
     return { success: true, data };
   } catch (err) {
@@ -45,7 +45,7 @@ export async function signUp(email, password, userData = {}) {
     });
 
     // 🎯 EVENT LOG - Sem PII
-    await eventLogger.logRegister(null, false, err);
+    eventLogger.logRegister(null, false, err);
 
     return { success: false, error: "Erro interno do servidor" };
   }
@@ -67,7 +67,7 @@ export async function signIn(email, password) {
       });
 
       // 🎯 EVENT LOG - Sem PII
-      await eventLogger.logLogin(null, false, error);
+      eventLogger.logLogin(null, false, error);
 
       return { success: false, error: error.message };
     }
@@ -78,7 +78,7 @@ export async function signIn(email, password) {
     });
 
     // 🎯 EVENT LOG - Apenas userId
-    await eventLogger.logLogin(data.user?.id, true);
+    eventLogger.logLogin(data.user?.id, true);
 
     return { success: true, data };
   } catch (err) {
@@ -88,7 +88,7 @@ export async function signIn(email, password) {
     });
 
     // 🎯 EVENT LOG - Sem PII
-    await eventLogger.logLogin(null, false, err);
+    eventLogger.logLogin(null, false, err);
 
     return { success: false, error: "Erro interno do servidor" };
   }
@@ -120,7 +120,7 @@ export async function signOut() {
 
     // 🎯 USER JOURNEY LOG
     if (userId) {
-      await eventLogger.logLogout(userId);
+      eventLogger.logLogout(userId);
     }
 
     return { success: true };

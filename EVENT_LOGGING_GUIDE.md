@@ -4,6 +4,9 @@
 
 Sistema de logging estruturado para rastrear **eventos da aplicação** (usuário e sistema), permitindo análise de comportamento, debugging e auditoria.
 
+> ⚡ **IMPORTANTE:** Todos os logs usam **fire-and-forget** (sem `await`) para não bloquear a execução.  
+> Ver detalhes em [`FIRE_AND_FORGET_LOGGING.md`](./FIRE_AND_FORGET_LOGGING.md)
+
 ---
 
 ## 📝 O que é Logado?
@@ -44,6 +47,10 @@ Sistema de logging estruturado para rastrear **eventos da aplicação** (usuári
   "operation": "LOGIN_SUCCESS",
   "timestamp": "2025-10-11T20:30:45.123Z",
   "userId": "550e8400-e29b-41d4-a716-446655440000",
+  "timezone": {
+    "server": "America/Sao_Paulo",
+    "user": "America/Sao_Paulo"
+  },
   "environment": "production",
   "sessionStarted": true
 }
@@ -51,15 +58,41 @@ Sistema de logging estruturado para rastrear **eventos da aplicação** (usuári
 
 ### **Campos Principais:**
 
-| Campo         | Descrição           | Exemplo                       |
-| ------------- | ------------------- | ----------------------------- |
-| `type`        | Tipo do log         | `EVENT`                       |
-| `level`       | Nível de severidade | `info`, `warn`, `error`       |
-| `step`        | Etapa da jornada    | `AUTH`, `VIEW`, `INTERACTION` |
-| `operation`   | Operação específica | `LOGIN_SUCCESS`, `VIEW_HOME`  |
-| `timestamp`   | Data/hora ISO 8601  | `2025-10-11T20:30:45.123Z`    |
-| `userId`      | ID do usuário       | UUID ou "anonymous"           |
-| `environment` | Ambiente            | `development`, `production`   |
+| Campo         | Descrição                | Exemplo                       |
+| ------------- | ------------------------ | ----------------------------- |
+| `type`        | Tipo do log              | `EVENT`                       |
+| `level`       | Nível de severidade      | `info`, `warn`, `error`       |
+| `step`        | Etapa da jornada         | `AUTH`, `VIEW`, `INTERACTION` |
+| `operation`   | Operação específica      | `LOGIN_SUCCESS`, `VIEW_HOME`  |
+| `timestamp`   | Data/hora ISO 8601 (UTC) | `2025-10-11T20:30:45.123Z`    |
+| `userId`      | ID do usuário            | UUID ou "anonymous"           |
+| `timezone`    | Informações de timezone  | Ver seção abaixo              |
+| `environment` | Ambiente                 | `development`, `production`   |
+
+### **🌍 Timezone:**
+
+Cada log contém informações de timezone do servidor e do usuário:
+
+```json
+"timezone": {
+  "server": "America/Sao_Paulo",  // Timezone do servidor
+  "user": "America/Sao_Paulo"     // Timezone do usuário
+}
+```
+
+**Como o timezone do usuário é detectado:**
+
+1. **User Metadata** (Supabase) - se disponível
+2. **Cookie** (`user_timezone`) - detectado automaticamente pelo browser
+3. **Headers** (`X-Timezone`, `CloudFront-Viewer-Time-Zone`) - se disponíveis
+4. **Fallback** para o timezone do servidor
+
+**Benefícios:**
+
+- ✅ Timestamps sempre em UTC para consistência
+- ✅ Timezone do usuário permite análise regional
+- ✅ Facilita conversão de horários para análises
+- ✅ Detecta discrepâncias de timezone entre server/client
 
 ---
 
@@ -147,14 +180,14 @@ vercel logs <deployment-url>
 ### **🟢 INFO - Operações Normais**
 
 ```javascript
-await eventLogger.logViewHome(userId, { page: 1 });
+eventLogger.logViewHome(userId, { page: 1 });
 // Usuário visualizou página normalmente
 ```
 
 ### **🟡 WARN - Comportamento Anormal**
 
 ```javascript
-await eventLogger.logUserWarning(
+eventLogger.logUserWarning(
   EVENT_STEPS.INTERACTION,
   USER_OPERATIONS.SUBMIT_COMMENT,
   userId,
@@ -165,7 +198,7 @@ await eventLogger.logUserWarning(
 ### **🔴 ERROR - Falhas Críticas**
 
 ```javascript
-await eventLogger.logSubmitComment(userId, postId, false, error);
+eventLogger.logSubmitComment(userId, postId, false, error);
 // Falha ao enviar comentário
 ```
 
@@ -203,7 +236,7 @@ async logNewOperation(userId, metadata = {}) {
 import { eventLogger } from "@/lib/eventLogger";
 
 // Em uma server action ou componente
-await eventLogger.logNewOperation(user.id, {
+eventLogger.logNewOperation(user.id, {
   customField: "value",
 });
 ```

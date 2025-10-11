@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Aside } from "../Aside";
 import { SearchForm } from "../SearchForm";
 import { LogoutButton } from "../LogoutButton";
+import { TimezoneDetector } from "../TimezoneDetector";
 
 export function LayoutProvider({ children }) {
   const pathname = usePathname();
@@ -14,34 +15,42 @@ export function LayoutProvider({ children }) {
     pathname === "/register" ||
     pathname === "/forgot-password"
   ) {
-    return <>{children}</>;
+    return (
+      <>
+        <TimezoneDetector />
+        {children}
+      </>
+    );
   }
 
   // Para outras páginas, renderizar com layout completo
   return (
-    <div className="app-container">
-      <div>
-        <Aside />
-      </div>
-      <div className="main-content">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "24px",
-            marginBottom: "32px",
-          }}
-        >
-          <div style={{ flex: 1, maxWidth: "600px" }}>
-            <SearchForm />
-          </div>
-          <div style={{ flexShrink: 0 }}>
-            <LogoutButton />
-          </div>
+    <>
+      <TimezoneDetector />
+      <div className="app-container">
+        <div>
+          <Aside />
         </div>
-        {children}
+        <div className="main-content">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "24px",
+              marginBottom: "32px",
+            }}
+          >
+            <div style={{ flex: 1, maxWidth: "600px" }}>
+              <SearchForm />
+            </div>
+            <div style={{ flexShrink: 0 }}>
+              <LogoutButton />
+            </div>
+          </div>
+          {children}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

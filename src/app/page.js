@@ -39,7 +39,7 @@ export default async function Home({ searchParams }) {
   } = await getAllPosts(currentPage, searchTerm);
 
   // 🎯 USER JOURNEY LOG - View Home Page
-  await eventLogger.logViewHome(user.id, {
+  eventLogger.logViewHome(user.id, {
     page: currentPage,
     searchTerm: searchTerm || null,
     postsCount: posts.length,

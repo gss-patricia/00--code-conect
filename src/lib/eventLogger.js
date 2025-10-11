@@ -22,6 +22,8 @@ export const EVENT_STEPS = {
   VIEW: "VIEW",
   INTERACTION: "INTERACTION",
   NAVIGATION: "NAVIGATION",
+  API: "API",
+  DATABASE: "DATABASE",
   SYSTEM: "SYSTEM",
 };
 
@@ -50,6 +52,19 @@ export const EVENT_OPERATIONS = {
   // NAVIGATION
   NAVIGATE_TO_POST: "NAVIGATE_TO_POST",
   NAVIGATE_TO_HOME: "NAVIGATE_TO_HOME",
+
+  // API
+  API_GET_POST: "API_GET_POST",
+  API_GET_POST_FAILED: "API_GET_POST_FAILED",
+  API_GET_REPLIES: "API_GET_REPLIES",
+  API_GET_REPLIES_FAILED: "API_GET_REPLIES_FAILED",
+  API_UNAUTHORIZED: "API_UNAUTHORIZED",
+
+  // DATABASE
+  DB_QUERY_SUCCESS: "DB_QUERY_SUCCESS",
+  DB_QUERY_FAILED: "DB_QUERY_FAILED",
+  DB_MUTATION_SUCCESS: "DB_MUTATION_SUCCESS",
+  DB_MUTATION_FAILED: "DB_MUTATION_FAILED",
 };
 
 // ========================================
@@ -58,14 +73,40 @@ export const EVENT_OPERATIONS = {
 
 class EventLogger {
   /**
-   * Formata o contexto do evento para o log
+   * Detecta o timezone do servidor ou usa UTC como fallback
+   * @returns {string} Timezone (ex: "America/Sao_Paulo", "UTC")
+   */
+  _getServerTimezone() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch (error) {
+      return "UTC";
+    }
+  }
+
+  /**
+   * Formata o contexto do evento para o log com informações de timezone
+   * @param {string} userId - ID do usuário
+   * @param {object} additionalData - Dados adicionais (pode incluir userTimezone)
+   * @returns {object} Contexto formatado
    */
   _formatEventContext(userId, additionalData = {}) {
+    const now = new Date();
+    const serverTimezone = this._getServerTimezone();
+    const userTimezone = additionalData.userTimezone || serverTimezone;
+
+    // Remove userTimezone dos additionalData para não duplicar
+    const { userTimezone: _, ...restData } = additionalData;
+
     return {
-      timestamp: new Date().toISOString(),
+      timestamp: now.toISOString(),
       userId: userId || "anonymous",
+      timezone: {
+        server: serverTimezone,
+        user: userTimezone,
+      },
       environment: process.env.NODE_ENV || "development",
-      ...additionalData,
+      ...restData,
     };
   }
 
