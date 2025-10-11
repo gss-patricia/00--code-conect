@@ -1,6 +1,7 @@
 import { CardPost } from "../components/CardPost";
 import { database } from "../lib/database";
 import { createClient } from "../utils/supabase/server";
+import { eventLogger } from "../lib/eventLogger";
 import { redirect } from "next/navigation";
 
 import styles from "./page.module.css";
@@ -36,6 +37,13 @@ export default async function Home({ searchParams }) {
     prev,
     next,
   } = await getAllPosts(currentPage, searchTerm);
+
+  // 🎯 USER JOURNEY LOG - View Home Page
+  await eventLogger.logViewHome(user.id, {
+    page: currentPage,
+    searchTerm: searchTerm || null,
+    postsCount: posts.length,
+  });
 
   return (
     <main className={styles.grid}>
